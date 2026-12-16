@@ -1322,12 +1322,14 @@ const fmtN=v=>v===''||v==null?'':Number(v).toLocaleString('pt-BR',{maximumFracti
 /* métricas dos posts, guardadas em cada post e somadas por semana (segunda a domingo) */
 const PM=[['m_curt','Curtidas ou reações'],['m_com','Comentários'],['m_comp','Compartilhamentos'],['m_salv','Salvamentos'],['m_alc','Alcance (visualizações ou impressões)']],PMS=['Curtidas','Coment.','Compart.','Salvos','Alcance'];
 function postWeeks(){
-  const L=of('post').filter(p=>p.data.stage==='publicado'&&p.data.date).sort((a,b)=>a.data.date<b.data.date?1:a.data.date>b.data.date?-1:0),W=new Map();
+  const A=of('post').filter(p=>p.data.stage==='publicado'&&p.data.date),chs=CH.filter(c=>A.some(p=>p.data.channel===c)).concat([...new Set(A.map(p=>p.data.channel||'Outro'))].filter(c=>!CH.includes(c)));
+  const cur=chs.includes(T.pwc)?T.pwc:chs[0],L=A.filter(p=>(p.data.channel||'Outro')===cur).sort((a,b)=>a.data.date<b.data.date?1:a.data.date>b.data.date?-1:0),W=new Map();
   for(const p of L){const w=addDays(p.data.date,-((pd(p.data.date).getDay()+6)%7));if(!W.has(w))W.set(w,[]);W.get(w).push(p)}
   const cell=v=>v===''||v==null?'—':fmtN(v),sum=(ps,k)=>{const n=ps.map(p=>p.data[k]).filter(v=>v!==''&&v!=null);return n.length?n.reduce((a,b)=>a+Number(b),0):''};
   return `<section class="panel pweeks"><div class="mh"><h3>Métricas dos posts por semana</h3></div><p class="hint" style="margin:4px 0 12px">Os números ficam em cada post. Clique no título para preencher ou atualizar.</p>
+  ${chs.length>1?`<div class="fbar" role="group" aria-label="Rede">${chs.map(c=>`<button type="button" class="pill2${c===cur?' on':''}" data-h="pwc" data-v2="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join('')}</div>`:''}
   ${W.size?[...W].map(([w,ps])=>`<h4>Semana de ${fdate(w)} a ${fdate(addDays(w,6))}</h4><div class="pwscroll"><table class="pwtab"><thead><tr><th scope="col">Post</th>${PMS.map(l=>`<th scope="col">${l}</th>`).join('')}</tr></thead><tbody>
-   ${ps.map(p=>`<tr><th scope="row"><span class="chn">${esc(p.data.channel||'Outro')}</span> <button type="button" class="tlink" data-h="post" data-id="${p.id}">${esc(p.data.title)}</button> <span class="meta">${fdate(p.data.date)}</span></th>${PM.map(([k])=>`<td>${cell(p.data[k])}</td>`).join('')}</tr>`).join('')}</tbody>
+   ${ps.map(p=>`<tr><th scope="row"><button type="button" class="tlink" data-h="post" data-id="${p.id}">${esc(p.data.title)}</button> <span class="meta">${fdate(p.data.date)}</span></th>${PM.map(([k])=>`<td>${cell(p.data[k])}</td>`).join('')}</tr>`).join('')}</tbody>
    <tfoot><tr><th scope="row">Total da semana</th>${PM.map(([k])=>`<td>${cell(sum(ps,k))}</td>`).join('')}</tr></tfoot></table></div>`).join('')
   :'<p class="info">Nenhum post publicado com data ainda.</p>'}</section>`;
 }
@@ -1420,6 +1422,7 @@ document.addEventListener('click',async e=>{
   if(h==='pf'){T.pf=b.dataset.v2;render();return}
   if(h==='cf'){T.cf=b.dataset.v2;render();return}
   if(h==='arch'){T.showArch=!!b.dataset.v2;render();return}
+  if(h==='pwc'){T.pwc=b.dataset.v2;render();return}
   if(h==='mn'){T.mn=+b.dataset.v2;render();return}
   if(h==='calmode'){T.calMode=b.dataset.v2;render();return}
   if(h==='calnav'){const n=+b.dataset.n;if(!n)T.cal=null;else{const [y,m]=(T.cal||today().slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+n,1);T.cal=d.getFullYear()+'-'+pad(d.getMonth()+1)}render();return}
